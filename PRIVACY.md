@@ -1,50 +1,40 @@
-# 隐私与删除安全
+# 隐私与安全边界
 
-## 本地访问范围
+本工具在本地运行，不包含任何网络请求、遥测、自动更新或上传逻辑。
 
-程序默认使用当前进程 `USERPROFILE` 下的 `.dsh`，或显式提供的本地 `-root`。读取 `storages/workspace.json`、可选的 `storages/session_projcache.json`；枚举 `sessions` 的直接工作区及已归档会话目录，查询文件属性和长度。
+## 读取的数据
 
-标题、工作目录用于本机展示。工作目录不是删除地址。统计空间不读取会话正文，不访问浏览器、系统凭据或 API Key 配置。
+程序只读取 `DSH_HOME`（默认 `%USERPROFILE%\.dsh`，或环境变量 `DSH_HOME` / 界面中选择的数据目录）下的以下内容：
 
-进程检查只使用可执行文件名，不读取其他进程内存或命令行。“打开目录”只使用系统文件管理器打开经过验证的本地路径。
+- `storages/workspace.json`：`global.archivedSessionIds`、`global.pinnedSessionIds`、`tables.workspaces.*.sessionIds`
+- `sessions/<项目>/<session-id>/session*.jsonl.zstd`：会话头（id、cwd、parentSession、createdAt、delegationDepth）、`session/title` 标题事件、首条用户消息（用于无标题会话的显示名）、时间戳，以及附件引用 `attachmentId`
+- `storages/session_projcache/sessions/<session-id>.json`：标题与本轮对话轮数
+- `attachments/v1/objects/xx/<sha256>`、`file-objects`、`files`：只读取大小与存在性
+- `cache/attachments/request-images/xx/<variantId>`：只读取大小与存在性
+- `llm-deepseek/files-v3.json`：`attachmentId` / `variantId` 映射
 
-## 写入与删除范围
+## 不读取的数据
 
-- 原 `storages` 目录中的最近一次索引及缓存 `.bak` 备份。
-- 同目录短暂的 `.sessioncleaner-<进程号>-<序号>.tmp`；完整写入、刷新后替换原文件，正常失败时清理临时文件。
-- 当前归档数组内、用户选中、重新定位和验证成功的会话目录。
-- 成功清理项的归档 ID 与对应 `tables.sessions` 缓存记录。
+- 不读取 `%USERPROFILE%\.dsh\.credentials.yaml`、`.anonymous-user-id` 或任何凭据、Cookie、API Key。
+- 不读取工作区中的文件内容，只统计会话目录自身的大小。
+- 不读取其他用户目录或系统设置。
 
-不创建常驻服务、启动项或默认日志，不把会话信息复制到程序目录。备份仍可能含个人元数据，应留在本机。
+## 写入与删除
 
-## 发布前检查
+- 仅在用户确认后，删除所选归档会话的会话目录、投影缓存、归档/工作区登记，以及在开启深度清理时删除不再被任何保留对话引用的附件对象和图片缓存。
+- 写入前把 `workspace.json`、`files-v3.json` 与 `delete.log` 备份到应用数据目录 `%LOCALAPPDATA%\DSHArchiveManager\backups\<时间戳>\`（若设置了 `DSH_ARCHIVE_APP_DATA` 则使用该目录）。
+- 若 `workspace.json` 写入失败，会从备份恢复。
+- 不修改工作区中的源代码或其他文件。
 
-检查手写源码、文档、Git 跟踪列表和最终 EXE：
+## 界面与外部进程
 
-- 排除真实截图、日志、会话数据、备份、临时夹具、PDB 和编译中间文件。
-- 示例使用虚构会话和通用路径。
-- Release 关闭调试信息，静态链接运行库。
-- 扫描公开文本、二进制中的个人目录标识和常见令牌格式。
-- 为成品发布 SHA-256；这不等同于代码签名或第三方安全认证。
+- 界面只显示标题、会话 ID、工作目录与统计信息。
+- 日志解码由随程序打包的 Node.js 脚本 `helper/dsh_inspect.js` 完成；脚本只读本地会话日志并向标准输出打印 JSON。
+- 删除前若检测到 `DeepSeek Harness.exe` 正在运行，会询问是否强制退出；用户取消时不做任何修改。
 
-源码没有 HTTP、上传或遥测调用，静态导入检查没有网络库依赖。这是本次代码和构建检查的范围，不代表对未来版本、所有系统环境或操作系统组件行为的形式化保证。
+## 发布包
 
-## 删除保护
+- 发布包不包含构建产物（`.obj`、`.pdb`）、测试数据、真实会话存档、日志、截图外的个人数据或本机路径信息。
+- `docs/screenshot.png` 仅包含会话标题、ID 与目录统计，不含对话正文。
 
-1. 严格解析完整 JSON，拒绝重复键、尾部垃圾、非法数字/转义；嵌套最多 128 层，文件读取最大 64 MiB。
-2. 只使用 `global.archivedSessionIds`；ID 由 `session-` 加 ASCII 字母、数字、连字符组成，最多 128 字节。
-3. 逐级检查本地路径，拒绝链接、联接、其他重解析点和网络盘。
-4. 删除前重查归档状态与实际目录，不信任展示快照中的 `path`/`cwd`。
-5. 先检查替换权限并备份，备份失败即停止。
-6. 删除失败项保留索引与缓存。提交前核对元数据，避免静默覆盖外部变化。
-7. 图形与无界面入口共用进程保护；无界面模式必须提供 `-root`、`-autodelete`、`-yes`。
-
-## 安全边界
-
-永久删除不经过回收站。元数据备份不能恢复正文。单个目录删除一半遇到占用时，已删文件不能自动恢复。
-
-多个文件和目录不能构成完整事务。断电、磁盘故障、外部写入或异常退出可能留下临时文件或需要人工处理的元数据。程序不会把已知失败报告为完整成功。
-
-路径检查用于本地工具的防误删保护，不是针对持续恶意替换目录的本机攻击者建立的隔离。不要处理不可信数据目录，不要在清理时重新启动 DSH。按进程名检测不能覆盖被改名或未来使用其他名称的客户端。
-
-反馈只需脱敏错误和最小虚构样本。安全问题优先使用仓库私密漏洞报告渠道（若已启用）；否则先说明类型并请求私下沟通，不公开真实路径、会话或凭据。
+如有隐私问题请在仓库 Issues 中提出。

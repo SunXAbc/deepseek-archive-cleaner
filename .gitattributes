@@ -1,10 +1,13 @@
-# 手写源码和说明统一使用 UTF-8 文本；Git 自动处理本地换行。
+# Normalize line endings: source and scripts LF, Windows resources CRLF, binaries untouched.
 * text=auto
-*.cpp text eol=crlf
-*.h text eol=crlf
-*.rc text eol=crlf
-*.vcxproj text eol=crlf
-*.ps1 text eol=crlf
+*.cpp text eol=lf
+*.h text eol=lf
+*.js text eol=lf
+*.pro text eol=lf
 *.md text eol=lf
-*.jpg binary
+*.ps1 text eol=crlf
+*.rc text eol=crlf
+*.ico binary
 *.png binary
+*.exe binary
+*.dll binary

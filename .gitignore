@@ -1,27 +1,58 @@
-# Visual Studio 与编译中间文件
-.vs/
-**/bin/
-**/obj/
-**/.work/
-*.user
-*.suo
+# Build outputs
+build/
+debug/
+release/
+dist/
+cli/obj/
+cli/moc/
+*.o
+*.obj
 *.pdb
 *.ilk
 *.ipdb
 *.iobj
-*.obj
 *.tlog
+*.res
+qrc_*.cpp
+moc_*.cpp
+moc_*.h
+moc_predefs.h
+Makefile
+Makefile.Debug
+Makefile.Release
+.qmake.stash
+*.pro.user
+*.pro.user.*
+
+# Local runtime / generated EXEs (release assets are attached to GitHub Releases)
 *.exe
 *.dll
-*.lib
-*.res
 
-# 本地会话数据、日志、备份和历史截图不属于公开源码
+# Local test scratch and screenshots
+fixture-home/
+test-appdata/
 *.log
 *.bak
 *.tmp
+*.pid
+test-*.png
 shot*.png
-.dsh/
-workspace.json
-session_projcache.json
-CHANGE_HISTORY.md
+step*.png
+t*.png
+dialog-*.png
+main-*.png
+confirm-*.png
+screen-*.png
+scan-*.json
+clean-*.json
+gui-*.txt
+build-run.ps1
+docs/screenshot.png.tmp
+
+# Editor / OS
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
